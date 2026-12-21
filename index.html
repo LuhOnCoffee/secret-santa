@@ -7,124 +7,7 @@
 <meta name="claude:search" content="A Secret Santa draw page. The organiser enters a list of participants and gets one secret link or code per person. Each person opens their own link and sees only the name they drew, written on a gift tag. Single-column layout in green, red and kraft paper colours. Also called a gift exchange or name draw.">
 <meta name="description" content="A Secret Santa draw. Everyone gets their own link, and it shows one name: the person they are buying a gift for.">
 <meta name="color-scheme" content="light dark">
-<style>
-  /* Typeface: Bricolage Grotesque (SIL Open Font License 1.1, see fonts/OFL.txt), served from this site. */
-  @font-face {
-    font-family: "Bricolage Grotesque";
-    src: url("fonts/bricolage-grotesque-latin.woff2") format("woff2");
-    font-weight: 200 800; font-stretch: 75% 100%; font-style: normal; font-display: swap;
-  }
-
-  /* Tokens: every colour and face is named here and used by name below. */
-  :root {
-    --ground: #f2f5f3;   /* snow */
-    --ink: #12261e;      /* spruce, for text */
-    --muted: #46584f;    /* quieter text */
-    --edge: #5f7068;     /* field and rule edges */
-    --field: #ffffff;
-    --berry: #a81e2b;    /* the one filled button, the string, errors */
-    --on-berry: #ffffff;
-    --error: #a81e2b;
-    --kraft: #d6b98c;    /* the gift tag */
-    --tag-ink: #1f1710;
-    --face: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-    --code-face: ui-monospace, "Cascadia Mono", Consolas, monospace;
-    --step: 0.5rem;      /* spacing unit: everything is a multiple */
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --ground: #0f231c; --ink: #e8eeea; --muted: #a9b8b0; --edge: #7f958b; --field: #163027;
-      --berry: #c22f3c; --on-berry: #ffffff; --error: #ff9aa0;
-    }
-  }
-
-  *, *::before, *::after { box-sizing: border-box; }
-  html { overflow-x: clip; }
-  body {
-    margin: 0; overflow-x: clip; background: var(--ground); color: var(--ink);
-    font-family: var(--face); font-size: 1.0625rem; line-height: 1.5; font-optical-sizing: auto;
-  }
-  [hidden] { display: none !important; }
-  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-
-  .page { max-width: 58rem; margin: 0 auto; padding: calc(var(--step) * 5) calc(var(--step) * 2.5) calc(var(--step) * 10); }
-  p { margin: 0 0 calc(var(--step) * 2); max-width: 34rem; }
-
-  h1 {
-    margin: 0; font-size: clamp(3.25rem, 15vw, 6.5rem); line-height: 0.92; font-weight: 800;
-    font-stretch: 75%; letter-spacing: -0.02em; overflow-wrap: break-word;
-  }
-  h1.small { font-size: 1.5rem; line-height: 1.2; letter-spacing: 0; }
-  h2 { margin: 0 0 var(--step); font-size: 1.5rem; line-height: 1.2; font-weight: 700; font-stretch: 87.5%; }
-  .lead { font-size: 1.25rem; line-height: 1.4; margin-top: calc(var(--step) * 3); max-width: 26rem; }
-  .note { color: var(--muted); font-size: 0.875rem; }
-  .error { color: var(--error); font-weight: 600; }
-
-  /* Landing head: the title on the left, a blank tag on the right (below it on a phone). */
-  .head { display: grid; gap: calc(var(--step) * 4); align-items: end; }
-  .block { border-top: 2px solid var(--ink); margin-top: calc(var(--step) * 6); padding-top: calc(var(--step) * 3); }
-  @media (min-width: 48rem) {
-    .head { grid-template-columns: minmax(0, 1fr) 20rem; }
-    .block { display: grid; grid-template-columns: 14rem minmax(0, 1fr); column-gap: calc(var(--step) * 4); }
-  }
-
-  /* Fields and buttons */
-  label { display: block; font-weight: 600; margin-bottom: var(--step); }
-  textarea, input[type=text] {
-    display: block; width: 100%; max-width: 34rem; min-height: 2.75rem; padding: var(--step) calc(var(--step) * 1.5);
-    font: inherit; color: var(--ink); background: var(--field); border: 2px solid var(--edge); border-radius: 0;
-    margin-bottom: calc(var(--step) * 2);
-  }
-  textarea { resize: vertical; }
-  .check { display: flex; gap: calc(var(--step) * 1.5); align-items: flex-start; min-height: 2.75rem; font-weight: 400; max-width: 34rem; }
-  .check input { width: 1.25rem; height: 1.25rem; margin: 0.2rem 0 0; flex: none; accent-color: var(--berry); }
-  button {
-    min-height: 2.75rem; padding: 0 calc(var(--step) * 2.5); font: inherit; font-weight: 700; white-space: nowrap;
-    color: var(--ink); background: transparent; border: 2px solid var(--ink); border-radius: 0; cursor: pointer;
-  }
-  button.main { background: var(--berry); border-color: var(--berry); color: var(--on-berry); }
-  @media (hover: hover) { /* only with a mouse: a phone would keep the hover look after a tap */
-    button:hover, button.main:hover { background: var(--ink); border-color: var(--ink); color: var(--ground); }
-  }
-
-  /* The gift tag: the one drawn thing on the page. */
-  .tagwrap { position: relative; width: calc(100% - var(--step) * 3); max-width: 24rem; margin: calc(var(--step) * 4) 0 calc(var(--step) * 4) calc(var(--step) * 3); transform: rotate(-1.5deg); }
-  .tag {
-    position: relative; min-height: 8rem; padding: calc(var(--step) * 2.5) calc(var(--step) * 3) calc(var(--step) * 3) 4.5rem;
-    background: var(--kraft); color: var(--tag-ink);
-    clip-path: polygon(2rem 0, 100% 0, 100% 100%, 2rem 100%, 0 calc(100% - 2rem), 0 2rem);
-  }
-  .tag::before { /* the punched hole */
-    content: ""; position: absolute; left: 1.5rem; top: 50%; width: 1rem; height: 1rem; margin-top: -0.5rem;
-    border-radius: 50%; background: var(--ground);
-  }
-  .string { position: absolute; left: -2.5rem; top: 50%; width: 4.6rem; height: 4rem; margin-top: -3.6rem; overflow: visible; }
-  .string path { fill: none; stroke: var(--berry); stroke-width: 2.5; stroke-linecap: square; }
-  .tag-to { margin: 0; font-size: 1rem; font-weight: 500; }
-  .tag-name { margin: 0; font-size: clamp(3rem, 16vw, 5rem); line-height: 1; font-weight: 800; font-stretch: 75%; overflow-wrap: anywhere; }
-  .tag-name.long { font-size: clamp(1.75rem, 8.5vw, 3rem); line-height: 1.05; }
-  .tag-blank { height: 2.75rem; border-bottom: 2px dashed var(--tag-ink); margin-right: var(--step); }
-  .head .tagwrap { margin-top: 0; margin-bottom: var(--step); }
-
-  /* Reveal view */
-  .hello { font-size: clamp(2.75rem, 13vw, 5rem); line-height: 0.95; font-weight: 800; font-stretch: 75%; letter-spacing: -0.02em;
-    margin: calc(var(--step) * 5) 0 calc(var(--step) * 3); max-width: none; overflow-wrap: anywhere; }
-  .hello strong { font-weight: inherit; }
-  @media (prefers-reduced-motion: no-preference) {
-    .tagwrap.turn { animation: turn 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-    @keyframes turn { from { opacity: 0; transform: rotate(-9deg) translateY(1rem); } to { opacity: 1; transform: rotate(-1.5deg); } }
-  }
-
-  /* Organiser output */
-  .row { border-top: 1px solid var(--edge); padding: calc(var(--step) * 2) 0; }
-  .row strong { display: block; }
-  .row code { display: block; margin: var(--step) 0 calc(var(--step) * 1.5); padding: var(--step) calc(var(--step) * 1.5); font-family: var(--code-face);
-    font-size: 0.8125rem; line-height: 1.5; overflow-wrap: anywhere; background: var(--field); border: 1px solid var(--edge); }
-  .row .note { display: inline; margin-left: var(--step); }
-  table { border-collapse: collapse; margin-bottom: calc(var(--step) * 3); font-variant-numeric: tabular-nums; }
-  td, th { border: 1px solid var(--edge); padding: calc(var(--step) / 2) calc(var(--step) * 2); text-align: left; }
-  #out { margin-top: calc(var(--step) * 4); }
-</style>
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main class="page">
@@ -167,6 +50,56 @@
   </header>
 
   <section class="block">
+    <h2>Make a new draw</h2>
+    <div>
+      <div id="form">
+        <h3>1. Who is taking part?</h3>
+        <label for="names">Names, one per line</label>
+        <textarea id="names" rows="8" autocomplete="off" spellcheck="false"></textarea>
+        <p class="note">2 to 60 people. Each name 20 letters at most, and no two the same: add an initial if two people share a name.</p>
+        <p><button id="sample-btn" type="button">Fill in sample names</button></p>
+
+        <h3>2. Should anyone not draw someone? (optional)</h3>
+        <p>For couples, or for people who do not know each other well.</p>
+        <div id="rules"></div>
+        <p><button id="rule-add" type="button">Add a rule</button></p>
+
+        <h3>3. A message to send with each link (optional)</h3>
+        <label for="msg">Message</label>
+        <textarea id="msg" rows="4">Hi {name}! Here is your Secret Santa link. Open it to see who you are buying a gift for, and keep it secret.</textarea>
+        <p class="note">{name} becomes each person's name. Their link is added at the end.</p>
+        <label for="budget">Gift budget, for example $20</label>
+        <input type="text" id="budget" class="short" autocomplete="off">
+
+        <h3>4. Draw</h3>
+        <label class="check"><input type="checkbox" id="show-map"> <span>Show me who drew whom. Leave this off if you are taking part yourself.</span></label>
+        <details>
+          <summary>Page address</summary>
+          <label for="base-url">The links are built from this address. Change it only if this page is not opened from where your group will open it.</label>
+          <input type="text" id="base-url" autocomplete="off" spellcheck="false">
+        </details>
+        <p><button id="draw-btn" class="main" type="button">Draw and make links</button></p>
+        <p class="error" id="draw-error" role="alert" hidden></p>
+      </div>
+
+      <div id="out" hidden>
+        <h3>The draw is made</h3>
+        <p>Send each person their own link. The draw lives only inside these links: nothing is saved online or sent anywhere. This tab keeps them until you start over or close it, so copy them all before you send any.</p>
+        <p class="actions"><button id="copy-all" type="button">Copy all links</button> <span class="note" id="copy-all-msg" role="status"></span></p>
+        <div id="map"></div>
+        <div id="links"></div>
+        <div class="restart">
+          <button id="restart-btn" type="button">Start over</button>
+          <div id="restart-confirm" class="confirm" hidden>
+            <p>Starting over makes a different draw. Links you have already sent will not match the new ones.</p>
+            <p class="actions"><button id="restart-yes" type="button">Yes, start over</button> <button id="restart-no" type="button">Keep this draw</button></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
     <h2>Open my draw</h2>
     <div>
       <p>Your link should open your draw by itself. If it did not, paste your code here: it is everything after the # in your link.</p>
@@ -177,201 +110,18 @@
   </section>
 
   <section class="block">
-    <h2>Make a new draw</h2>
+    <h2>How it works</h2>
     <div>
-      <p>For the organiser. Write one name per line: 2 to 60 people, 20 letters at most each, no two the same.</p>
-      <label for="names">Names</label>
-      <textarea id="names" rows="11" autocomplete="off" spellcheck="false"></textarea>
-      <label for="base-url">Address of this page (the links are built from it)</label>
-      <input type="text" id="base-url" autocomplete="off" spellcheck="false">
-      <label class="check"><input type="checkbox" id="show-map"> <span>Test mode: also show the full list of who drew whom. Never tick this for the real draw.</span></label>
-      <p><button id="draw-btn" class="main" type="button">Draw and make links</button></p>
-      <p class="error" id="draw-error" hidden></p>
-      <div id="out" hidden>
-        <p class="note">The draw is made once, here in your browser, and lives only inside the links below. Nothing is saved or sent anywhere. Copy all the links before you send any: if this page closes or reloads, the draw is gone, and pressing the button again makes a different draw.</p>
-        <div id="map"></div>
-        <div id="links"></div>
-      </div>
+      <p>The draw happens in your browser. Each link carries one person's name and the name they drew, scrambled so it cannot be read at a glance. There is no server and no account, and this page keeps no list.</p>
+      <p>The scrambling is not encryption. Whoever hands out the links could open them, and a link that has been sent cannot be cancelled.</p>
+      <p><a href="https://github.com/LuhOnCoffee/secret-santa">Source code and tests on GitHub</a></p>
     </div>
   </section>
 </section>
 
 </main>
 
-<script id="core">
-// ---- Core logic (no DOM). Also loaded by the node tests. ----
-var SantaCore = (function () {
-  var NAME_MAX = 20;          // bytes per name (UTF-8)
-  var BLOCK = 2 * NAME_MAX + 2; // [len][giver][len][receiver] + random padding: always 42 bytes
-  var SALT = 4, SUM = 2;
-  var enc = new TextEncoder(), dec = new TextDecoder('utf-8', { fatal: true });
-
-  function randomBytes(n) { var b = new Uint8Array(n); crypto.getRandomValues(b); return b; }
-
-  // Unbiased random integer in [0, n) by rejection sampling.
-  function randomInt(n) {
-    var limit = Math.floor(0x100000000 / n) * n, buf = new Uint32Array(1);
-    do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
-    return buf[0] % n;
-  }
-
-  // Returns p where person i gives to person p[i]. Uniform over all draws with nobody drawing themselves:
-  // shuffle fairly, and start again whenever anyone would draw themselves.
-  function draw(n) {
-    if (n < 2) throw new Error('Need at least 2 participants.');
-    for (;;) {
-      var p = [], i, j, t, ok = true;
-      for (i = 0; i < n; i++) p.push(i);
-      for (i = n - 1; i > 0; i--) { j = randomInt(i + 1); t = p[i]; p[i] = p[j]; p[j] = t; }
-      for (i = 0; i < n; i++) if (p[i] === i) { ok = false; break; }
-      if (ok) return p;
-    }
-  }
-
-  function keystream(salt, n) {
-    // Small scrambler seeded by the salt. This hides the names from a glance; it is not strong encryption.
-    var s = (salt[0] | salt[1] << 8 | salt[2] << 16 | salt[3] << 24) >>> 0 || 0x9e3779b9, out = new Uint8Array(n);
-    for (var i = 0; i < n; i++) {
-      s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0;
-      out[i] = (s >>> 11) & 255;
-    }
-    return out;
-  }
-
-  function checksum(bytes) {
-    var a = 1, b = 0;
-    for (var i = 0; i < bytes.length; i++) { a = (a + bytes[i]) % 251; b = (b + a) % 251; }
-    return [a, b];
-  }
-
-  // Code = "s" + hex of [4 salt bytes][scrambled 42-byte block + 2 check bytes]. Always 97 characters,
-  // letters and digits only, whatever the names are.
-  function encode(giver, receiver) {
-    var g = enc.encode(giver), r = enc.encode(receiver);
-    if (!g.length || !r.length || g.length > NAME_MAX || r.length > NAME_MAX) throw new Error('Name too long or empty.');
-    var plain = randomBytes(BLOCK + SUM);
-    plain[0] = g.length; plain.set(g, 1);
-    plain[1 + g.length] = r.length; plain.set(r, 2 + g.length);
-    var sum = checksum(plain.subarray(0, BLOCK));
-    plain[BLOCK] = sum[0]; plain[BLOCK + 1] = sum[1];
-    var salt = randomBytes(SALT), ks = keystream(salt, plain.length), hex = '';
-    for (var i = 0; i < SALT; i++) hex += (salt[i] + 256).toString(16).slice(1);
-    for (i = 0; i < plain.length; i++) hex += ((plain[i] ^ ks[i]) + 256).toString(16).slice(1);
-    return 's' + hex;
-  }
-
-  // Returns {giver, receiver} or null if the code is not a valid one.
-  function decode(code) {
-    try {
-      code = String(code).trim().replace(/^.*#/, '').toLowerCase();
-      if (!/^s[0-9a-f]+$/.test(code) || code.length !== 1 + 2 * (SALT + BLOCK + SUM)) return null;
-      var all = new Uint8Array((code.length - 1) / 2);
-      for (var i = 0; i < all.length; i++) all[i] = parseInt(code.substr(1 + 2 * i, 2), 16);
-      var salt = all.subarray(0, SALT), body = all.subarray(SALT), ks = keystream(salt, body.length);
-      var plain = new Uint8Array(body.length);
-      for (i = 0; i < body.length; i++) plain[i] = body[i] ^ ks[i];
-      var sum = checksum(plain.subarray(0, BLOCK));
-      if (sum[0] !== plain[BLOCK] || sum[1] !== plain[BLOCK + 1]) return null;
-      var gl = plain[0]; if (!gl || gl > NAME_MAX) return null;
-      var rl = plain[1 + gl]; if (!rl || rl > NAME_MAX) return null;
-      return { giver: dec.decode(plain.subarray(1, 1 + gl)), receiver: dec.decode(plain.subarray(2 + gl, 2 + gl + rl)) };
-    } catch (e) { return null; }
-  }
-
-  // Checks the list and returns cleaned names, or throws with a plain message.
-  function cleanNames(text) {
-    var names = String(text).split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
-    if (names.length < 2) throw new Error('Enter at least 2 participants, one per line.');
-    if (names.length > 60) throw new Error('At most 60 participants.');
-    var seen = {};
-    names.forEach(function (n) {
-      if (enc.encode(n).length > NAME_MAX) throw new Error('"' + n + '" is too long (20 letters at most; accents count double).');
-      var k = n.toLowerCase();
-      if (seen[k]) throw new Error('"' + n + '" appears twice. Make each name different (add an initial).');
-      seen[k] = true;
-    });
-    return names;
-  }
-
-  // One draw for a list of names: [{giver, receiver, code}], in the order of the list.
-  function makeDraw(names) {
-    var p = draw(names.length);
-    return names.map(function (name, i) { return { giver: name, receiver: names[p[i]], code: encode(name, names[p[i]]) }; });
-  }
-
-  return { draw: draw, encode: encode, decode: decode, cleanNames: cleanNames, makeDraw: makeDraw, randomInt: randomInt };
-})();
-if (typeof module !== 'undefined') module.exports = SantaCore;
-</script>
-<script>
-(function () {
-  var $ = function (id) { return document.getElementById(id); };
-  function show(id) { ['reveal', 'bad', 'start'].forEach(function (s) { $(s).hidden = s !== id; }); }
-
-  function route() {
-    var h = location.hash.replace(/^#/, '');
-    if (!h) { show('start'); return; }
-    open(h);
-  }
-
-  function open(code) {
-    var d = SantaCore.decode(code);
-    if (!d) { show('bad'); return; }
-    $('reveal-giver').textContent = d.giver;
-    document.querySelectorAll('.giver-again').forEach(function (e) { e.textContent = d.giver; });
-    $('reveal-stop').hidden = /\.$/.test(d.giver); // no second full stop after an initial
-    $('reveal-receiver').textContent = '';
-    $('reveal-receiver').classList.toggle('long', d.receiver.length > 8);
-    $('reveal-result').hidden = true;
-    $('reveal-btn').hidden = false;
-    $('reveal-btn').onclick = function () {
-      $('reveal-receiver').textContent = d.receiver; // only written to the page after the tap
-      $('reveal-tag').classList.add('turn');
-      $('reveal-result').hidden = false;
-      $('reveal-btn').hidden = true;
-    };
-    show('reveal');
-  }
-
-  $('code-btn').addEventListener('click', function () { open($('code-input').value); });
-  $('bad-btn').addEventListener('click', function () { show('start'); $('code-input').focus(); });
-
-  try { $('base-url').value = location.href.replace(/#.*$/, ''); } catch (e) {}
-
-  $('draw-btn').addEventListener('click', function () {
-    var err = $('draw-error'); err.hidden = true;
-    var names, rows;
-    try { names = SantaCore.cleanNames($('names').value); rows = SantaCore.makeDraw(names); }
-    catch (e) { err.textContent = e.message; err.hidden = false; $('out').hidden = true; return; }
-    var base = $('base-url').value.trim().replace(/#.*$/, '');
-    var map = $('map'), links = $('links');
-    map.textContent = ''; links.textContent = '';
-    if ($('show-map').checked) {
-      var t = document.createElement('table');
-      t.innerHTML = '<tr><th>Giver</th><th>Drew</th></tr>';
-      rows.forEach(function (r) {
-        var tr = t.insertRow(); tr.insertCell().textContent = r.giver; tr.insertCell().textContent = r.receiver;
-      });
-      var h = document.createElement('p'); h.textContent = 'Test mode: the full draw.'; map.append(h, t);
-    }
-    rows.forEach(function (r) {
-      var div = document.createElement('div'); div.className = 'row';
-      var who = document.createElement('strong'); who.textContent = 'Link for ' + r.giver;
-      var code = document.createElement('code'); code.textContent = base + '#' + r.code;
-      var btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Copy';
-      var msg = document.createElement('span'); msg.className = 'note'; msg.setAttribute('role', 'status');
-      btn.addEventListener('click', function () {
-        navigator.clipboard.writeText(code.textContent).then(function () { msg.textContent = 'Copied.'; },
-          function () { msg.textContent = 'Not copied. Select the link above and copy it by hand.'; });
-      });
-      div.append(who, code, btn, msg); links.append(div);
-    });
-    $('out').hidden = false;
-  });
-
-  addEventListener('hashchange', route);
-  route();
-})();
-</script>
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

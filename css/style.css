@@ -1,0 +1,138 @@
+/* Typeface: Bricolage Grotesque (SIL Open Font License 1.1, see fonts/OFL.txt), served from this site. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("../fonts/bricolage-grotesque-latin.woff2") format("woff2");
+  font-weight: 200 800; font-stretch: 75% 100%; font-style: normal; font-display: swap;
+}
+
+/* Tokens: every colour and face is named here and used by name below. */
+:root {
+  --ground: #f2f5f3;   /* snow */
+  --ink: #12261e;      /* spruce, for text */
+  --muted: #46584f;    /* quieter text */
+  --edge: #5f7068;     /* field and rule edges */
+  --field: #ffffff;
+  --berry: #a81e2b;    /* the one filled button, the string, errors */
+  --on-berry: #ffffff;
+  --error: #a81e2b;
+  --kraft: #d6b98c;    /* the gift tag */
+  --tag-ink: #1f1710;
+  --face: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --code-face: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --step: 0.5rem;      /* spacing unit: everything is a multiple */
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0f231c; --ink: #e8eeea; --muted: #a9b8b0; --edge: #7f958b; --field: #163027;
+    --berry: #c22f3c; --on-berry: #ffffff; --error: #ff9aa0;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { overflow-x: clip; }
+body {
+  margin: 0; overflow-x: clip; background: var(--ground); color: var(--ink);
+  font-family: var(--face); font-size: 1.0625rem; line-height: 1.5; font-optical-sizing: auto;
+}
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.page { max-width: 58rem; margin: 0 auto; padding: calc(var(--step) * 5) calc(var(--step) * 2.5) calc(var(--step) * 10); }
+p { margin: 0 0 calc(var(--step) * 2); max-width: 34rem; }
+
+h1 {
+  margin: 0; font-size: clamp(3.25rem, 15vw, 6.5rem); line-height: 0.92; font-weight: 800;
+  font-stretch: 75%; letter-spacing: -0.02em; overflow-wrap: break-word;
+}
+h1.small { font-size: 1.5rem; line-height: 1.2; letter-spacing: 0; }
+h2 { margin: 0 0 var(--step); font-size: 1.5rem; line-height: 1.2; font-weight: 700; font-stretch: 87.5%; }
+.lead { font-size: 1.25rem; line-height: 1.4; margin-top: calc(var(--step) * 3); max-width: 26rem; }
+.note { color: var(--muted); font-size: 0.875rem; }
+.error { color: var(--error); font-weight: 600; }
+
+/* Landing head: the title on the left, a blank tag on the right (below it on a phone). */
+.head { display: grid; gap: calc(var(--step) * 4); align-items: end; }
+.block { border-top: 2px solid var(--ink); margin-top: calc(var(--step) * 6); padding-top: calc(var(--step) * 3); }
+@media (min-width: 48rem) {
+  .head { grid-template-columns: minmax(0, 1fr) 20rem; }
+  .block { display: grid; grid-template-columns: 14rem minmax(0, 1fr); column-gap: calc(var(--step) * 4); }
+}
+
+/* Fields and buttons */
+label { display: block; font-weight: 600; margin-bottom: var(--step); }
+textarea, input[type=text] {
+  display: block; width: 100%; max-width: 34rem; min-height: 2.75rem; padding: var(--step) calc(var(--step) * 1.5);
+  font: inherit; color: var(--ink); background: var(--field); border: 2px solid var(--edge); border-radius: 0;
+  margin-bottom: calc(var(--step) * 2);
+}
+textarea { resize: vertical; }
+.check { display: flex; gap: calc(var(--step) * 1.5); align-items: flex-start; min-height: 2.75rem; font-weight: 400; max-width: 34rem; }
+.check input { width: 1.25rem; height: 1.25rem; margin: 0.2rem 0 0; flex: none; accent-color: var(--berry); }
+button {
+  min-height: 2.75rem; padding: 0 calc(var(--step) * 2.5); font: inherit; font-weight: 700; white-space: nowrap;
+  color: var(--ink); background: transparent; border: 2px solid var(--ink); border-radius: 0; cursor: pointer;
+}
+button.main { background: var(--berry); border-color: var(--berry); color: var(--on-berry); }
+@media (hover: hover) { /* only with a mouse: a phone would keep the hover look after a tap */
+  button:hover, button.main:hover { background: var(--ink); border-color: var(--ink); color: var(--ground); }
+}
+
+/* The gift tag: the one drawn thing on the page. */
+.tagwrap { position: relative; width: calc(100% - var(--step) * 3); max-width: 24rem; margin: calc(var(--step) * 4) 0 calc(var(--step) * 4) calc(var(--step) * 3); transform: rotate(-1.5deg); }
+.tag {
+  position: relative; min-height: 8rem; padding: calc(var(--step) * 2.5) calc(var(--step) * 3) calc(var(--step) * 3) 4.5rem;
+  background: var(--kraft); color: var(--tag-ink);
+  clip-path: polygon(2rem 0, 100% 0, 100% 100%, 2rem 100%, 0 calc(100% - 2rem), 0 2rem);
+}
+.tag::before { /* the punched hole */
+  content: ""; position: absolute; left: 1.5rem; top: 50%; width: 1rem; height: 1rem; margin-top: -0.5rem;
+  border-radius: 50%; background: var(--ground);
+}
+.string { position: absolute; left: -2.5rem; top: 50%; width: 4.6rem; height: 4rem; margin-top: -3.6rem; overflow: visible; }
+.string path { fill: none; stroke: var(--berry); stroke-width: 2.5; stroke-linecap: square; }
+.tag-to { margin: 0; font-size: 1rem; font-weight: 500; }
+.tag-name { margin: 0; font-size: clamp(3rem, 16vw, 5rem); line-height: 1; font-weight: 800; font-stretch: 75%; overflow-wrap: anywhere; }
+.tag-name.long { font-size: clamp(1.75rem, 8.5vw, 3rem); line-height: 1.05; }
+.tag-blank { height: 2.75rem; border-bottom: 2px dashed var(--tag-ink); margin-right: var(--step); }
+.head .tagwrap { margin-top: 0; margin-bottom: var(--step); }
+
+/* Reveal view */
+.hello { font-size: clamp(2.75rem, 13vw, 5rem); line-height: 0.95; font-weight: 800; font-stretch: 75%; letter-spacing: -0.02em;
+  margin: calc(var(--step) * 5) 0 calc(var(--step) * 3); max-width: none; overflow-wrap: anywhere; }
+.hello strong { font-weight: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+  .tagwrap.turn { animation: turn 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  @keyframes turn { from { opacity: 0; transform: rotate(-9deg) translateY(1rem); } to { opacity: 1; transform: rotate(-1.5deg); } }
+}
+
+/* Organiser output */
+.row { border-top: 1px solid var(--edge); padding: calc(var(--step) * 2) 0; }
+.row strong { display: block; }
+.row code { display: block; margin: var(--step) 0 calc(var(--step) * 1.5); padding: var(--step) calc(var(--step) * 1.5); font-family: var(--code-face);
+  font-size: 0.8125rem; line-height: 1.5; overflow-wrap: anywhere; background: var(--field); border: 1px solid var(--edge); }
+.row .note { display: inline; margin-left: var(--step); }
+table { border-collapse: collapse; margin-bottom: calc(var(--step) * 3); font-variant-numeric: tabular-nums; }
+td, th { border: 1px solid var(--edge); padding: calc(var(--step) / 2) calc(var(--step) * 2); text-align: left; }
+#out { margin-top: calc(var(--step) * 4); }
+
+/* Organiser form: steps, rules, results */
+h3 { margin: calc(var(--step) * 5) 0 calc(var(--step) * 1.5); font-size: 1.1875rem; line-height: 1.3; font-weight: 700; }
+#form > h3:first-child, #out > h3:first-child { margin-top: 0; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+input.short { max-width: 12rem; }
+select {
+  min-height: 2.75rem; max-width: 100%; padding: 0 calc(var(--step) * 1.5); font: inherit; color: var(--ink);
+  background: var(--field); border: 2px solid var(--edge); border-radius: 0;
+}
+.rule { display: flex; flex-wrap: wrap; align-items: center; gap: var(--step) calc(var(--step) * 1.5); padding: calc(var(--step) * 1.5) 0; border-top: 1px solid var(--edge); max-width: 34rem; }
+.rule:last-child { border-bottom: 1px solid var(--edge); margin-bottom: calc(var(--step) * 2); }
+.rule .check { min-height: 0; flex-basis: 100%; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--step) calc(var(--step) * 1.5); max-width: none; }
+details { max-width: 34rem; margin: var(--step) 0 calc(var(--step) * 2); }
+summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+summary::-webkit-details-marker { display: none; }
+details label { font-weight: 400; }
+.restart { border-top: 2px solid var(--ink); margin-top: calc(var(--step) * 2); padding-top: calc(var(--step) * 3); }
+.confirm { margin-top: calc(var(--step) * 2); padding: calc(var(--step) * 2); border: 2px solid var(--berry); max-width: 34rem; }
+.confirm p:last-child { margin-bottom: 0; }
+.row .actions { margin: 0; }
