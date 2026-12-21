@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Santa</title>
+<meta name="claude:search" content="A Secret Santa draw page. The organiser enters a list of participants and gets one secret link or code per person. Each person opens their own link and sees only the name they drew. Plain single-column layout. Also called a gift exchange or name draw.">
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem; line-height: 1.5; color: #222; background: #fff; }
+  h1 { font-size: 1.5rem; }
+  textarea, input[type=text] { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; }
+  button { font: inherit; padding: .5rem 1rem; cursor: pointer; }
+  .drawn { font-size: 2rem; font-weight: 700; margin: 1rem 0; padding: 1rem; border: 2px solid #222; text-align: center; overflow-wrap: anywhere; }
+  .row { border-top: 1px solid #ccc; padding: .6rem 0; }
+  .row code { display: block; overflow-wrap: anywhere; font-size: .8rem; background: #f3f3f3; padding: .4rem; margin: .3rem 0; }
+  .error { color: #a00; font-weight: 600; }
+  .note { color: #555; font-size: .9rem; }
+  table { border-collapse: collapse; } td, th { border: 1px solid #ccc; padding: .2rem .6rem; text-align: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- Reveal view: shown when the page is opened with a personal code in the link -->
+<section id="reveal" hidden>
+  <h1>Secret Santa</h1>
+  <p>Hello <strong id="reveal-giver"></strong>. If that is not you, close this page and tell the organiser: you were sent the wrong link.</p>
+  <button id="reveal-btn" type="button">Show who I drew</button>
+  <div id="reveal-result" hidden>
+    <p>You are buying a gift for:</p>
+    <div class="drawn" id="reveal-receiver"></div>
+    <p class="note">Keep it secret.</p>
+  </div>
+</section>
+
+<!-- Bad code -->
+<section id="bad" hidden>
+  <h1>Secret Santa</h1>
+  <p class="error">This link or code is not valid. Ask the organiser to send it again.</p>
+</section>
+
+<!-- Start view: no code in the link -->
+<section id="start" hidden>
+  <h1>Secret Santa</h1>
+  <h2>I have a personal code</h2>
+  <p>If your link did not open your draw, paste your code (the part after the #) here.</p>
+  <input type="text" id="code-input" autocomplete="off" aria-label="Personal code">
+  <p><button id="code-btn" type="button">Open my draw</button></p>
+
+  <h2>Organiser: make a new draw</h2>
+  <p>One participant per line (2 to 60 people, each name at most 20 letters, no two the same).</p>
+  <textarea id="names" rows="11" aria-label="Participants"></textarea>
+  <p><label>Address of this page (links are built from it):<br>
+    <input type="text" id="base-url" autocomplete="off"></label></p>
+  <p><label><input type="checkbox" id="show-map"> Test mode: also show the full list of who drew whom (never tick this for the real draw)</label></p>
+  <p><button id="draw-btn" type="button">Draw and make links</button></p>
+  <p class="error" id="draw-error" hidden></p>
+  <div id="out" hidden>
+    <p class="note">The draw is made once, here in your browser, and is stored only inside the links below. Nothing is saved or sent anywhere. If you close this page without copying the links, the draw is gone. Pressing the button again makes a new, different draw.</p>
+    <div id="map"></div>
+    <div id="links"></div>
+  </div>
+</section>
+
+<script id="core">
+// ---- Core logic (no DOM). Also loaded by the node tests. ----
+var SantaCore = (function () {
+  var NAME_MAX = 20;          // bytes per name (UTF-8)
+  var BLOCK = 2 * NAME_MAX + 2; // [len][giver][len][receiver] + random padding: always 42 bytes
+  var SALT = 4, SUM = 2;
+  var enc = new TextEncoder(), dec = new TextDecoder('utf-8', { fatal: true });
+
+  function randomBytes(n) { var b = new Uint8Array(n); crypto.getRandomValues(b); return b; }
+
+  // Unbiased random integer in [0, n) by rejection sampling.
+  function randomInt(n) {
+    var limit = Math.floor(0x100000000 / n) * n, buf = new Uint32Array(1);
+    do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+    return buf[0] % n;
+  }
+
+  // Returns p where person i gives to person p[i]. Uniform over all draws with nobody drawing themselves:
+  // shuffle fairly, and start again whenever anyone would draw themselves.
+  function draw(n) {
+    if (n < 2) throw new Error('Need at least 2 participants.');
+    for (;;) {
+      var p = [], i, j, t, ok = true;
+      for (i = 0; i < n; i++) p.push(i);
+      for (i = n - 1; i > 0; i--) { j = randomInt(i + 1); t = p[i]; p[i] = p[j]; p[j] = t; }
+      for (i = 0; i < n; i++) if (p[i] === i) { ok = false; break; }
+      if (ok) return p;
+    }
+  }
+
+  function keystream(salt, n) {
+    // Small scrambler seeded by the salt. This hides the names from a glance; it is not strong encryption.
+    var s = (salt[0] | salt[1] << 8 | salt[2] << 16 | salt[3] << 24) >>> 0 || 0x9e3779b9, out = new Uint8Array(n);
+    for (var i = 0; i < n; i++) {
+      s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0;
+      out[i] = (s >>> 11) & 255;
+    }
+    return out;
+  }
+
+  function checksum(bytes) {
+    var a = 1, b = 0;
+    for (var i = 0; i < bytes.length; i++) { a = (a + bytes[i]) % 251; b = (b + a) % 251; }
+    return [a, b];
+  }
+
+  // Code = "s" + hex of [4 salt bytes][scrambled 42-byte block + 2 check bytes]. Always 97 characters,
+  // letters and digits only, whatever the names are.
+  function encode(giver, receiver) {
+    var g = enc.encode(giver), r = enc.encode(receiver);
+    if (!g.length || !r.length || g.length > NAME_MAX || r.length > NAME_MAX) throw new Error('Name too long or empty.');
+    var plain = randomBytes(BLOCK + SUM);
+    plain[0] = g.length; plain.set(g, 1);
+    plain[1 + g.length] = r.length; plain.set(r, 2 + g.length);
+    var sum = checksum(plain.subarray(0, BLOCK));
+    plain[BLOCK] = sum[0]; plain[BLOCK + 1] = sum[1];
+    var salt = randomBytes(SALT), ks = keystream(salt, plain.length), hex = '';
+    for (var i = 0; i < SALT; i++) hex += (salt[i] + 256).toString(16).slice(1);
+    for (i = 0; i < plain.length; i++) hex += ((plain[i] ^ ks[i]) + 256).toString(16).slice(1);
+    return 's' + hex;
+  }
+
+  // Returns {giver, receiver} or null if the code is not a valid one.
+  function decode(code) {
+    try {
+      code = String(code).trim().replace(/^.*#/, '').toLowerCase();
+      if (!/^s[0-9a-f]+$/.test(code) || code.length !== 1 + 2 * (SALT + BLOCK + SUM)) return null;
+      var all = new Uint8Array((code.length - 1) / 2);
+      for (var i = 0; i < all.length; i++) all[i] = parseInt(code.substr(1 + 2 * i, 2), 16);
+      var salt = all.subarray(0, SALT), body = all.subarray(SALT), ks = keystream(salt, body.length);
+      var plain = new Uint8Array(body.length);
+      for (i = 0; i < body.length; i++) plain[i] = body[i] ^ ks[i];
+      var sum = checksum(plain.subarray(0, BLOCK));
+      if (sum[0] !== plain[BLOCK] || sum[1] !== plain[BLOCK + 1]) return null;
+      var gl = plain[0]; if (!gl || gl > NAME_MAX) return null;
+      var rl = plain[1 + gl]; if (!rl || rl > NAME_MAX) return null;
+      return { giver: dec.decode(plain.subarray(1, 1 + gl)), receiver: dec.decode(plain.subarray(2 + gl, 2 + gl + rl)) };
+    } catch (e) { return null; }
+  }
+
+  // Checks the list and returns cleaned names, or throws with a plain message.
+  function cleanNames(text) {
+    var names = String(text).split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (names.length < 2) throw new Error('Enter at least 2 participants, one per line.');
+    if (names.length > 60) throw new Error('At most 60 participants.');
+    var seen = {};
+    names.forEach(function (n) {
+      if (enc.encode(n).length > NAME_MAX) throw new Error('"' + n + '" is too long (20 letters at most; accents count double).');
+      var k = n.toLowerCase();
+      if (seen[k]) throw new Error('"' + n + '" appears twice. Make each name different (add an initial).');
+      seen[k] = true;
+    });
+    return names;
+  }
+
+  // One draw for a list of names: [{giver, receiver, code}], in the order of the list.
+  function makeDraw(names) {
+    var p = draw(names.length);
+    return names.map(function (name, i) { return { giver: name, receiver: names[p[i]], code: encode(name, names[p[i]]) }; });
+  }
+
+  return { draw: draw, encode: encode, decode: decode, cleanNames: cleanNames, makeDraw: makeDraw, randomInt: randomInt };
+})();
+if (typeof module !== 'undefined') module.exports = SantaCore;
+</script>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function show(id) { ['reveal', 'bad', 'start'].forEach(function (s) { $(s).hidden = s !== id; }); }
+
+  function route() {
+    var h = location.hash.replace(/^#/, '');
+    if (!h) { show('start'); return; }
+    open(h);
+  }
+
+  function open(code) {
+    var d = SantaCore.decode(code);
+    if (!d) { show('bad'); return; }
+    $('reveal-giver').textContent = d.giver;
+    $('reveal-receiver').textContent = '';
+    $('reveal-result').hidden = true;
+    $('reveal-btn').hidden = false;
+    $('reveal-btn').onclick = function () {
+      $('reveal-receiver').textContent = d.receiver; // only written to the page after the tap
+      $('reveal-result').hidden = false;
+      $('reveal-btn').hidden = true;
+    };
+    show('reveal');
+  }
+
+  $('code-btn').addEventListener('click', function () { open($('code-input').value); });
+
+  try { $('base-url').value = location.href.replace(/#.*$/, ''); } catch (e) {}
+
+  $('draw-btn').addEventListener('click', function () {
+    var err = $('draw-error'); err.hidden = true;
+    var names, rows;
+    try { names = SantaCore.cleanNames($('names').value); rows = SantaCore.makeDraw(names); }
+    catch (e) { err.textContent = e.message; err.hidden = false; $('out').hidden = true; return; }
+    var base = $('base-url').value.trim().replace(/#.*$/, '');
+    var map = $('map'), links = $('links');
+    map.textContent = ''; links.textContent = '';
+    if ($('show-map').checked) {
+      var t = document.createElement('table');
+      t.innerHTML = '<tr><th>Giver</th><th>Drew</th></tr>';
+      rows.forEach(function (r) {
+        var tr = t.insertRow(); tr.insertCell().textContent = r.giver; tr.insertCell().textContent = r.receiver;
+      });
+      var h = document.createElement('p'); h.textContent = 'Test mode: full draw'; map.append(h, t);
+    }
+    rows.forEach(function (r) {
+      var div = document.createElement('div'); div.className = 'row';
+      var who = document.createElement('strong'); who.textContent = 'Link for ' + r.giver;
+      var code = document.createElement('code'); code.textContent = base + '#' + r.code;
+      var btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Copy';
+      btn.addEventListener('click', function () {
+        navigator.clipboard.writeText(code.textContent).then(function () { btn.textContent = 'Copied'; },
+          function () { btn.textContent = 'Select the link and copy it by hand'; });
+      });
+      div.append(who, code, btn); links.append(div);
+    });
+    $('out').hidden = false;
+  });
+
+  addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body>
+</html>
