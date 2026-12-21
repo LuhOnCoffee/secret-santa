@@ -4,63 +4,199 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Secret Santa</title>
-<meta name="claude:search" content="A Secret Santa draw page. The organiser enters a list of participants and gets one secret link or code per person. Each person opens their own link and sees only the name they drew. Plain single-column layout. Also called a gift exchange or name draw.">
+<meta name="claude:search" content="A Secret Santa draw page. The organiser enters a list of participants and gets one secret link or code per person. Each person opens their own link and sees only the name they drew, written on a gift tag. Single-column layout in green, red and kraft paper colours. Also called a gift exchange or name draw.">
+<meta name="description" content="A Secret Santa draw. Everyone gets their own link, and it shows one name: the person they are buying a gift for.">
+<meta name="color-scheme" content="light dark">
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem; line-height: 1.5; color: #222; background: #fff; }
-  h1 { font-size: 1.5rem; }
-  textarea, input[type=text] { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; }
-  button { font: inherit; padding: .5rem 1rem; cursor: pointer; }
-  .drawn { font-size: 2rem; font-weight: 700; margin: 1rem 0; padding: 1rem; border: 2px solid #222; text-align: center; overflow-wrap: anywhere; }
-  .row { border-top: 1px solid #ccc; padding: .6rem 0; }
-  .row code { display: block; overflow-wrap: anywhere; font-size: .8rem; background: #f3f3f3; padding: .4rem; margin: .3rem 0; }
-  .error { color: #a00; font-weight: 600; }
-  .note { color: #555; font-size: .9rem; }
-  table { border-collapse: collapse; } td, th { border: 1px solid #ccc; padding: .2rem .6rem; text-align: center; }
+  /* Typeface: Bricolage Grotesque (SIL Open Font License 1.1, see fonts/OFL.txt), served from this site. */
+  @font-face {
+    font-family: "Bricolage Grotesque";
+    src: url("fonts/bricolage-grotesque-latin.woff2") format("woff2");
+    font-weight: 200 800; font-stretch: 75% 100%; font-style: normal; font-display: swap;
+  }
+
+  /* Tokens: every colour and face is named here and used by name below. */
+  :root {
+    --ground: #f2f5f3;   /* snow */
+    --ink: #12261e;      /* spruce, for text */
+    --muted: #46584f;    /* quieter text */
+    --edge: #5f7068;     /* field and rule edges */
+    --field: #ffffff;
+    --berry: #a81e2b;    /* the one filled button, the string, errors */
+    --on-berry: #ffffff;
+    --error: #a81e2b;
+    --kraft: #d6b98c;    /* the gift tag */
+    --tag-ink: #1f1710;
+    --face: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --code-face: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --step: 0.5rem;      /* spacing unit: everything is a multiple */
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0f231c; --ink: #e8eeea; --muted: #a9b8b0; --edge: #7f958b; --field: #163027;
+      --berry: #c22f3c; --on-berry: #ffffff; --error: #ff9aa0;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { overflow-x: clip; }
+  body {
+    margin: 0; overflow-x: clip; background: var(--ground); color: var(--ink);
+    font-family: var(--face); font-size: 1.0625rem; line-height: 1.5; font-optical-sizing: auto;
+  }
   [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  .page { max-width: 58rem; margin: 0 auto; padding: calc(var(--step) * 5) calc(var(--step) * 2.5) calc(var(--step) * 10); }
+  p { margin: 0 0 calc(var(--step) * 2); max-width: 34rem; }
+
+  h1 {
+    margin: 0; font-size: clamp(3.25rem, 15vw, 6.5rem); line-height: 0.92; font-weight: 800;
+    font-stretch: 75%; letter-spacing: -0.02em; overflow-wrap: break-word;
+  }
+  h1.small { font-size: 1.5rem; line-height: 1.2; letter-spacing: 0; }
+  h2 { margin: 0 0 var(--step); font-size: 1.5rem; line-height: 1.2; font-weight: 700; font-stretch: 87.5%; }
+  .lead { font-size: 1.25rem; line-height: 1.4; margin-top: calc(var(--step) * 3); max-width: 26rem; }
+  .note { color: var(--muted); font-size: 0.875rem; }
+  .error { color: var(--error); font-weight: 600; }
+
+  /* Landing head: the title on the left, a blank tag on the right (below it on a phone). */
+  .head { display: grid; gap: calc(var(--step) * 4); align-items: end; }
+  .block { border-top: 2px solid var(--ink); margin-top: calc(var(--step) * 6); padding-top: calc(var(--step) * 3); }
+  @media (min-width: 48rem) {
+    .head { grid-template-columns: minmax(0, 1fr) 20rem; }
+    .block { display: grid; grid-template-columns: 14rem minmax(0, 1fr); column-gap: calc(var(--step) * 4); }
+  }
+
+  /* Fields and buttons */
+  label { display: block; font-weight: 600; margin-bottom: var(--step); }
+  textarea, input[type=text] {
+    display: block; width: 100%; max-width: 34rem; min-height: 2.75rem; padding: var(--step) calc(var(--step) * 1.5);
+    font: inherit; color: var(--ink); background: var(--field); border: 2px solid var(--edge); border-radius: 0;
+    margin-bottom: calc(var(--step) * 2);
+  }
+  textarea { resize: vertical; }
+  .check { display: flex; gap: calc(var(--step) * 1.5); align-items: flex-start; min-height: 2.75rem; font-weight: 400; max-width: 34rem; }
+  .check input { width: 1.25rem; height: 1.25rem; margin: 0.2rem 0 0; flex: none; accent-color: var(--berry); }
+  button {
+    min-height: 2.75rem; padding: 0 calc(var(--step) * 2.5); font: inherit; font-weight: 700; white-space: nowrap;
+    color: var(--ink); background: transparent; border: 2px solid var(--ink); border-radius: 0; cursor: pointer;
+  }
+  button.main { background: var(--berry); border-color: var(--berry); color: var(--on-berry); }
+  @media (hover: hover) { /* only with a mouse: a phone would keep the hover look after a tap */
+    button:hover, button.main:hover { background: var(--ink); border-color: var(--ink); color: var(--ground); }
+  }
+
+  /* The gift tag: the one drawn thing on the page. */
+  .tagwrap { position: relative; width: calc(100% - var(--step) * 3); max-width: 24rem; margin: calc(var(--step) * 4) 0 calc(var(--step) * 4) calc(var(--step) * 3); transform: rotate(-1.5deg); }
+  .tag {
+    position: relative; min-height: 8rem; padding: calc(var(--step) * 2.5) calc(var(--step) * 3) calc(var(--step) * 3) 4.5rem;
+    background: var(--kraft); color: var(--tag-ink);
+    clip-path: polygon(2rem 0, 100% 0, 100% 100%, 2rem 100%, 0 calc(100% - 2rem), 0 2rem);
+  }
+  .tag::before { /* the punched hole */
+    content: ""; position: absolute; left: 1.5rem; top: 50%; width: 1rem; height: 1rem; margin-top: -0.5rem;
+    border-radius: 50%; background: var(--ground);
+  }
+  .string { position: absolute; left: -2.5rem; top: 50%; width: 4.6rem; height: 4rem; margin-top: -3.6rem; overflow: visible; }
+  .string path { fill: none; stroke: var(--berry); stroke-width: 2.5; stroke-linecap: square; }
+  .tag-to { margin: 0; font-size: 1rem; font-weight: 500; }
+  .tag-name { margin: 0; font-size: clamp(3rem, 16vw, 5rem); line-height: 1; font-weight: 800; font-stretch: 75%; overflow-wrap: anywhere; }
+  .tag-name.long { font-size: clamp(1.75rem, 8.5vw, 3rem); line-height: 1.05; }
+  .tag-blank { height: 2.75rem; border-bottom: 2px dashed var(--tag-ink); margin-right: var(--step); }
+  .head .tagwrap { margin-top: 0; margin-bottom: var(--step); }
+
+  /* Reveal view */
+  .hello { font-size: clamp(2.75rem, 13vw, 5rem); line-height: 0.95; font-weight: 800; font-stretch: 75%; letter-spacing: -0.02em;
+    margin: calc(var(--step) * 5) 0 calc(var(--step) * 3); max-width: none; overflow-wrap: anywhere; }
+  .hello strong { font-weight: inherit; }
+  @media (prefers-reduced-motion: no-preference) {
+    .tagwrap.turn { animation: turn 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+    @keyframes turn { from { opacity: 0; transform: rotate(-9deg) translateY(1rem); } to { opacity: 1; transform: rotate(-1.5deg); } }
+  }
+
+  /* Organiser output */
+  .row { border-top: 1px solid var(--edge); padding: calc(var(--step) * 2) 0; }
+  .row strong { display: block; }
+  .row code { display: block; margin: var(--step) 0 calc(var(--step) * 1.5); padding: var(--step) calc(var(--step) * 1.5); font-family: var(--code-face);
+    font-size: 0.8125rem; line-height: 1.5; overflow-wrap: anywhere; background: var(--field); border: 1px solid var(--edge); }
+  .row .note { display: inline; margin-left: var(--step); }
+  table { border-collapse: collapse; margin-bottom: calc(var(--step) * 3); font-variant-numeric: tabular-nums; }
+  td, th { border: 1px solid var(--edge); padding: calc(var(--step) / 2) calc(var(--step) * 2); text-align: left; }
+  #out { margin-top: calc(var(--step) * 4); }
 </style>
 </head>
 <body>
+<main class="page">
 
 <!-- Reveal view: shown when the page is opened with a personal code in the link -->
 <section id="reveal" hidden>
-  <h1>Secret Santa</h1>
-  <p>Hello <strong id="reveal-giver"></strong>. If that is not you, close this page and tell the organiser: you were sent the wrong link.</p>
-  <button id="reveal-btn" type="button">Show who I drew</button>
+  <h1 class="small">Secret Santa</h1>
+  <p class="hello">Hello <strong id="reveal-giver"></strong><span id="reveal-stop">.</span></p>
+  <p>Not <span class="giver-again"></span>? Close this page and tell the organiser: you were sent someone else's link.</p>
+  <button id="reveal-btn" class="main" type="button">Show who I drew</button>
   <div id="reveal-result" hidden>
-    <p>You are buying a gift for:</p>
-    <div class="drawn" id="reveal-receiver"></div>
+    <p>Your gift goes to:</p>
+    <div class="tagwrap" id="reveal-tag">
+      <svg class="string" viewBox="0 0 74 64" aria-hidden="true"><path d="M72 58 C 40 60, 6 44, 14 22 C 20 6, 44 8, 46 26 C 48 44, 30 52, 2 40"/></svg>
+      <div class="tag"><p class="tag-to">To</p><p class="tag-name" id="reveal-receiver"></p></div>
+    </div>
     <p class="note">Keep it secret.</p>
   </div>
 </section>
 
 <!-- Bad code -->
 <section id="bad" hidden>
-  <h1>Secret Santa</h1>
-  <p class="error">This link or code is not valid. Ask the organiser to send it again.</p>
+  <h1 class="small">Secret Santa</h1>
+  <p class="hello">This link is not valid.</p>
+  <p>Part of it may be missing. Ask the organiser to send it again, or paste your code by hand.</p>
+  <button id="bad-btn" type="button">Paste my code</button>
 </section>
 
 <!-- Start view: no code in the link -->
 <section id="start" hidden>
-  <h1>Secret Santa</h1>
-  <h2>I have a personal code</h2>
-  <p>If your link did not open your draw, paste your code (the part after the #) here.</p>
-  <input type="text" id="code-input" autocomplete="off" aria-label="Personal code">
-  <p><button id="code-btn" type="button">Open my draw</button></p>
+  <header class="head">
+    <div>
+      <h1>Secret Santa</h1>
+      <p class="lead">Everyone gets their own link. It shows one name: the person they are buying a gift for.</p>
+    </div>
+    <div class="tagwrap" aria-hidden="true">
+      <svg class="string" viewBox="0 0 74 64"><path d="M72 58 C 40 60, 6 44, 14 22 C 20 6, 44 8, 46 26 C 48 44, 30 52, 2 40"/></svg>
+      <div class="tag"><p class="tag-to">To</p><div class="tag-blank"></div></div>
+    </div>
+  </header>
 
-  <h2>Organiser: make a new draw</h2>
-  <p>One participant per line (2 to 60 people, each name at most 20 letters, no two the same).</p>
-  <textarea id="names" rows="11" aria-label="Participants"></textarea>
-  <p><label>Address of this page (links are built from it):<br>
-    <input type="text" id="base-url" autocomplete="off"></label></p>
-  <p><label><input type="checkbox" id="show-map"> Test mode: also show the full list of who drew whom (never tick this for the real draw)</label></p>
-  <p><button id="draw-btn" type="button">Draw and make links</button></p>
-  <p class="error" id="draw-error" hidden></p>
-  <div id="out" hidden>
-    <p class="note">The draw is made once, here in your browser, and is stored only inside the links below. Nothing is saved or sent anywhere. If you close this page without copying the links, the draw is gone. Pressing the button again makes a new, different draw.</p>
-    <div id="map"></div>
-    <div id="links"></div>
-  </div>
+  <section class="block">
+    <h2>Open my draw</h2>
+    <div>
+      <p>Your link should open your draw by itself. If it did not, paste your code here: it is everything after the # in your link.</p>
+      <label for="code-input">Your code</label>
+      <input type="text" id="code-input" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="code-btn" type="button">Open my draw</button>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Make a new draw</h2>
+    <div>
+      <p>For the organiser. Write one name per line: 2 to 60 people, 20 letters at most each, no two the same.</p>
+      <label for="names">Names</label>
+      <textarea id="names" rows="11" autocomplete="off" spellcheck="false"></textarea>
+      <label for="base-url">Address of this page (the links are built from it)</label>
+      <input type="text" id="base-url" autocomplete="off" spellcheck="false">
+      <label class="check"><input type="checkbox" id="show-map"> <span>Test mode: also show the full list of who drew whom. Never tick this for the real draw.</span></label>
+      <p><button id="draw-btn" class="main" type="button">Draw and make links</button></p>
+      <p class="error" id="draw-error" hidden></p>
+      <div id="out" hidden>
+        <p class="note">The draw is made once, here in your browser, and lives only inside the links below. Nothing is saved or sent anywhere. Copy all the links before you send any: if this page closes or reloads, the draw is gone, and pressing the button again makes a different draw.</p>
+        <div id="map"></div>
+        <div id="links"></div>
+      </div>
+    </div>
+  </section>
 </section>
+
+</main>
 
 <script id="core">
 // ---- Core logic (no DOM). Also loaded by the node tests. ----
@@ -167,7 +303,6 @@ var SantaCore = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = SantaCore;
 </script>
-
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -183,11 +318,15 @@ if (typeof module !== 'undefined') module.exports = SantaCore;
     var d = SantaCore.decode(code);
     if (!d) { show('bad'); return; }
     $('reveal-giver').textContent = d.giver;
+    document.querySelectorAll('.giver-again').forEach(function (e) { e.textContent = d.giver; });
+    $('reveal-stop').hidden = /\.$/.test(d.giver); // no second full stop after an initial
     $('reveal-receiver').textContent = '';
+    $('reveal-receiver').classList.toggle('long', d.receiver.length > 8);
     $('reveal-result').hidden = true;
     $('reveal-btn').hidden = false;
     $('reveal-btn').onclick = function () {
       $('reveal-receiver').textContent = d.receiver; // only written to the page after the tap
+      $('reveal-tag').classList.add('turn');
       $('reveal-result').hidden = false;
       $('reveal-btn').hidden = true;
     };
@@ -195,6 +334,7 @@ if (typeof module !== 'undefined') module.exports = SantaCore;
   }
 
   $('code-btn').addEventListener('click', function () { open($('code-input').value); });
+  $('bad-btn').addEventListener('click', function () { show('start'); $('code-input').focus(); });
 
   try { $('base-url').value = location.href.replace(/#.*$/, ''); } catch (e) {}
 
@@ -212,18 +352,19 @@ if (typeof module !== 'undefined') module.exports = SantaCore;
       rows.forEach(function (r) {
         var tr = t.insertRow(); tr.insertCell().textContent = r.giver; tr.insertCell().textContent = r.receiver;
       });
-      var h = document.createElement('p'); h.textContent = 'Test mode: full draw'; map.append(h, t);
+      var h = document.createElement('p'); h.textContent = 'Test mode: the full draw.'; map.append(h, t);
     }
     rows.forEach(function (r) {
       var div = document.createElement('div'); div.className = 'row';
       var who = document.createElement('strong'); who.textContent = 'Link for ' + r.giver;
       var code = document.createElement('code'); code.textContent = base + '#' + r.code;
       var btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Copy';
+      var msg = document.createElement('span'); msg.className = 'note'; msg.setAttribute('role', 'status');
       btn.addEventListener('click', function () {
-        navigator.clipboard.writeText(code.textContent).then(function () { btn.textContent = 'Copied'; },
-          function () { btn.textContent = 'Select the link and copy it by hand'; });
+        navigator.clipboard.writeText(code.textContent).then(function () { msg.textContent = 'Copied.'; },
+          function () { msg.textContent = 'Not copied. Select the link above and copy it by hand.'; });
       });
-      div.append(who, code, btn); links.append(div);
+      div.append(who, code, btn, msg); links.append(div);
     });
     $('out').hidden = false;
   });
